@@ -39,28 +39,40 @@ export function DistributorPanel({
     <section className="rounded-2xl border border-white/[0.08] bg-[#10131d]/90 p-5 sm:p-7">
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-400/10 text-sky-300"><ArrowDownToLine size={15} /></span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-400/10 text-sky-300">
+            <ArrowDownToLine size={15} />
+          </span>
           Distribution
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-md border border-white/[0.08] px-2 py-1 text-[10px] uppercase tracking-wider text-slate-500">Contract</span>
+          <span className="rounded-md border border-white/[0.08] px-2 py-1 text-[10px] uppercase tracking-wider text-slate-500">
+            Contract
+          </span>
         </div>
       </div>
       <div className="space-y-4">
         <AddressRow label="Developer" address={devAddress} ratio={devRatio} copied={copied} onCopy={onCopy} />
-        <AddressRow label="Marketing" address={marketingAddress} ratio={marketingRatio} copied={copied} onCopy={onCopy} />
+        <AddressRow
+          label="Marketing"
+          address={marketingAddress}
+          ratio={marketingRatio}
+          copied={copied}
+          onCopy={onCopy}
+        />
       </div>
       <div className="my-5 border-t border-white/[0.07]" />
       <div className="space-y-3">
-        <button
-          onClick={onExecute}
-          disabled={!canExecute || executing}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {executing ? <LoaderCircle size={16} className="animate-spin" /> : <Play size={15} />}
-          {executing ? "Executing..." : "Execute"}
-          {!executing && <ArrowUpRight size={15} className="ml-auto" />}
-        </button>
+        {canExecute && (
+          <button
+            onClick={onExecute}
+            disabled={!canExecute || executing}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {executing ? <LoaderCircle size={16} className="animate-spin" /> : <Play size={15} />}
+            {executing ? "Executing..." : "Execute"}
+            {!executing && <ArrowUpRight size={15} className="ml-auto" />}
+          </button>
+        )}
         <button
           onClick={onDistribute}
           disabled={!canDistribute || distributing}

@@ -1,4 +1,4 @@
-import { Activity, ChevronDown, LoaderCircle, Wallet } from "lucide-react";
+import { Activity, LoaderCircle, LogOut, Wallet } from "lucide-react";
 import type { Address } from "viem";
 import { shortAddress } from "../utils/format";
 
@@ -7,9 +7,10 @@ type WalletHeaderProps = {
   onSepolia: boolean;
   connecting: boolean;
   onConnect: () => void;
+  onDisconnect: () => void;
 };
 
-export function WalletHeader({ account, onSepolia, connecting, onConnect }: WalletHeaderProps) {
+export function WalletHeader({ account, onSepolia, connecting, onConnect, onDisconnect }: WalletHeaderProps) {
   return (
     <header className="border-b border-white/[0.07]">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-5 sm:px-8">
@@ -27,15 +28,30 @@ export function WalletHeader({ account, onSepolia, connecting, onConnect }: Wall
             <span className={`h-1.5 w-1.5 rounded-full ${onSepolia ? "bg-emerald-400" : "bg-slate-500"}`} />
             {onSepolia ? "Sepolia connected" : "Sepolia"}
           </span>
-          <button
-            onClick={onConnect}
-            disabled={connecting}
-            className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-violet-100 disabled:opacity-60"
-          >
-            {connecting ? <LoaderCircle size={16} className="animate-spin" /> : <Wallet size={16} />}
-            {account ? shortAddress(account) : "Connect wallet"}
-            {account && <ChevronDown size={14} className="text-slate-500" />}
-          </button>
+          {account ? (
+            <>
+              <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm font-medium text-slate-200">
+                <Wallet size={15} className="text-violet-300" />
+                {shortAddress(account)}
+              </span>
+              <button
+                onClick={onDisconnect}
+                className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:border-rose-400/30 hover:bg-rose-400/[0.06] hover:text-rose-200"
+              >
+                <LogOut size={15} />
+                Disconnect
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={onConnect}
+              disabled={connecting}
+              className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-violet-100 disabled:opacity-60"
+            >
+              {connecting ? <LoaderCircle size={16} className="animate-spin" /> : <Wallet size={16} />}
+              Connect wallet
+            </button>
+          )}
         </div>
       </div>
     </header>

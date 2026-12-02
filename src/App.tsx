@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, Coins, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -11,20 +11,20 @@ import {
   http,
   isAddress,
   isHex,
-  parseAbi,
   type Address,
-  type Log,
 } from "viem";
 import appAbi from "./abis/app.json";
 import distributorAbi from "./abis/distributor.json";
 import tokenAbi from "./abis/token.json";
 import { ApprovalChart } from "./components/ApprovalChart";
+import { AccessGate } from "./components/AccessGate";
 import { DashboardHeading } from "./components/DashboardHeading";
 import { DistributorPanel } from "./components/DistributorPanel";
 import { MetricCard } from "./components/MetricCard";
 import { SetupNotice } from "./components/SetupNotice";
 import { StatusFooter } from "./components/StatusFooter";
 import { WalletHeader } from "./components/WalletHeader";
+import { fetchTransferableValueSnapshot } from "./services/transferableValue";
 import type { ChartPoint } from "./types";
 import { shortAddress } from "./utils/format";
 
@@ -40,9 +40,7 @@ const sepolia = defineChain({
   rpcUrls: { default: { http: rpcUrls } },
   blockExplorers: { default: { name: "Etherscan", url: "https://sepolia.etherscan.io" } },
 });
-const approvalAbi = parseAbi(["event Approval(address indexed owner, address indexed spender, uint256 value)"]);
-const scanChunk = 2_000n;
-type ApprovalLog = Log<bigint, number, false, (typeof approvalAbi)[0]>;
+const pollIntervalMs = 60_000;
 
 declare global {
   interface Window {
@@ -70,7 +68,6 @@ const publicClient = createPublicClient({ chain: sepolia, transport: rpcTranspor
 const tokenAddress = import.meta.env.VITE_TOKEN_ADDRESS as Address | undefined;
 const mockAppAddress = import.meta.env.VITE_MOCK_APP_ADDRESS as Address | undefined;
 const distributorAddress = import.meta.env.VITE_DISTRIBUTOR_ADDRESS as Address | undefined;
-const startBlock = BigInt(import.meta.env.VITE_APPROVAL_START_BLOCK || "0");
 const hasAddresses = [tokenAddress, mockAppAddress, distributorAddress].every(
   (address) => address && isAddress(address),
 );
@@ -93,23 +90,32 @@ function App() {
   const [tokenSymbol, setTokenSymbol] = useState("TOKEN");
   const [tokenDecimals, setTokenDecimals] = useState(18);
   const [chartPoints, setChartPoints] = useState<ChartPoint[]>([]);
-  const [approvalTotal, setApprovalTotal] = useState(0n);
-  const [approvalCount, setApprovalCount] = useState(0);
+  const [transferableValue, setTransferableValue] = useState(0n);
+  const [ownerCount, setOwnerCount] = useState(0);
+  const [tokenCount, setTokenCount] = useState(0);
   const [blockNumber, setBlockNumber] = useState<bigint>();
   const [devAddress, setDevAddress] = useState<Address>();
   const [marketingAddress, setMarketingAddress] = useState<Address>();
   const [appOwner, setAppOwner] = useState<Address>();
+  const [accessVerificationFailed, setAccessVerificationFailed] = useState(false);
   const [devRatio, setDevRatio] = useState<bigint>();
   const [marketingRatio, setMarketingRatio] = useState<bigint>();
   const [copied, setCopied] = useState("");
+  const refreshInProgress = useRef(false);
 
   const isDev = Boolean(account && devAddress && account.toLowerCase() === devAddress.toLowerCase());
+  const isMarketing = Boolean(
+    account && marketingAddress && account.toLowerCase() === marketingAddress.toLowerCase(),
+  );
+  const isAuthorized = isDev || isMarketing;
   const isAppOwner = Boolean(account && appOwner && account.toLowerCase() === appOwner.toLowerCase());
   const onSepolia = chainId === sepolia.id;
 
   const refresh = useCallback(async () => {
-    if (!configuredToken || !configuredMockApp || !configuredDistributor) return;
+    if (!configuredToken || !configuredMockApp || !configuredDistributor || refreshInProgress.current) return;
+    refreshInProgress.current = true;
     setRefreshing(true);
+    setAccessVerificationFailed(false);
     try {
       const [decimals, symbol, latestBlock] = await Promise.all([
         publicClient.readContract({ address: configuredToken, abi: tokenAbi, functionName: "decimals" }),
@@ -123,48 +129,20 @@ function App() {
       setTokenSymbol(symbol);
       setBlockNumber(latestBlock);
 
-      const approvals: ApprovalLog[] = [];
-      for (let fromBlock = startBlock; fromBlock <= latestBlock; fromBlock += scanChunk + 1n) {
-        const toBlock = fromBlock + scanChunk > latestBlock ? latestBlock : fromBlock + scanChunk;
-        const logs = await publicClient.getLogs({
-          address: configuredToken,
-          event: approvalAbi[0],
-          args: { spender: configuredMockApp },
-          fromBlock,
-          toBlock,
-        });
-        approvals.push(...(logs as ApprovalLog[]));
-      }
-
-      approvals.sort((a, b) => {
-        if (a.blockNumber !== b.blockNumber) return a.blockNumber < b.blockNumber ? -1 : 1;
-        return (a.logIndex ?? 0) - (b.logIndex ?? 0);
-      });
-
-      const allowancesByOwner = new Map<string, bigint>();
-      let total = 0n;
-      const points: ChartPoint[] = [];
-      const sampleEvery = Math.max(1, Math.ceil(approvals.length / 120));
-      for (let index = 0; index < approvals.length; index += 1) {
-        const log = approvals[index];
-        const owner = log.args.owner?.toLowerCase();
-        const value = log.args.value;
-        if (!owner || value === undefined || !log.blockNumber) continue;
-        const previous = allowancesByOwner.get(owner) ?? 0n;
-        total += value - previous;
-        allowancesByOwner.set(owner, value);
-        if (index % sampleEvery === 0 || index === approvals.length - 1) {
-          points.push({ date: log.blockNumber.toLocaleString(), total, blockNumber: log.blockNumber });
-        }
-      }
-      if (points.length === 0 || points[points.length - 1].blockNumber < latestBlock) {
-        points.push({ date: latestBlock.toLocaleString(), total, blockNumber: latestBlock });
-      }
-      setApprovalTotal(total);
-      setApprovalCount(approvals.length);
-      setChartPoints(points);
+      const snapshot = await fetchTransferableValueSnapshot(publicClient, configuredMockApp, latestBlock);
+      setTransferableValue(snapshot.totalUsd);
+      setOwnerCount(snapshot.ownerCount);
+      setTokenCount(snapshot.tokenCount);
+      setChartPoints((previous) => [
+        ...previous.slice(-119),
+        {
+          date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          total: snapshot.totalUsd,
+          blockNumber: latestBlock,
+        },
+      ]);
     } catch (error) {
-      toast.error("Failed to load approval history", {
+      toast.error("Failed to load transferable value", {
         description: readableError(error),
       });
     }
@@ -199,6 +177,9 @@ function App() {
       setDevRatio(devShare);
       setMarketingRatio(marketingShare);
     } catch (error) {
+      setDevAddress(undefined);
+      setMarketingAddress(undefined);
+      setAccessVerificationFailed(true);
       toast.error("Failed to load Distributor settings", {
         description: readableError(error),
       });
@@ -219,12 +200,15 @@ function App() {
         description: readableError(error),
       });
     } finally {
+      refreshInProgress.current = false;
       setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     void refresh();
+    const interval = window.setInterval(() => void refresh(), pollIntervalMs);
+    return () => window.clearInterval(interval);
   }, [refresh]);
 
   useEffect(() => {
@@ -279,6 +263,14 @@ function App() {
     } finally {
       setConnecting(false);
     }
+  }
+
+  function disconnectWallet() {
+    setAccount(undefined);
+    setChainId(undefined);
+    toast.success("Wallet disconnected", {
+      description: "Disconnected from this app. Wallet site permissions are unchanged.",
+    });
   }
 
   async function distribute() {
@@ -354,68 +346,106 @@ function App() {
 
   return (
     <div className="min-h-screen">
-      <WalletHeader account={account} onSepolia={onSepolia} connecting={connecting} onConnect={connectWallet} />
+      <WalletHeader
+        account={account}
+        onSepolia={onSepolia}
+        connecting={connecting}
+        onConnect={connectWallet}
+        onDisconnect={disconnectWallet}
+      />
       <main className="mx-auto max-w-[1440px] px-5 pb-16 pt-10 sm:px-8 sm:pt-14">
-        <DashboardHeading refreshing={refreshing} disabled={!hasAddresses} onRefresh={() => void refresh()} />
         {hasAddresses === false && <SetupNotice />}
-        <section className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
-          <ApprovalChart
-            total={approvalTotal}
-            tokenSymbol={tokenSymbol}
-            tokenDecimals={tokenDecimals}
-            points={chartPoints}
-            approvalCount={approvalCount}
-            blockNumber={blockNumber}
-            refreshing={refreshing}
+        {!account ? (
+          <AccessGate
+            title="Connect your wallet to check access"
+            description="This dashboard is available only to the configured developer and marketing wallets."
           />
-          <DistributorPanel
-            devAddress={devAddress}
-            marketingAddress={marketingAddress}
-            devRatio={devRatio}
-            marketingRatio={marketingRatio}
-            copied={copied}
-            onCopy={copyAddress}
-            isAppOwner={isAppOwner}
-            canExecute={Boolean(account && onSepolia && isAppOwner && configuredMockApp)}
-            executing={executing}
-            onExecute={() => void execute()}
-            isDev={isDev}
-            canDistribute={Boolean(account && onSepolia && isDev && configuredDistributor)}
-            distributing={distributing}
-            onDistribute={() => void distribute()}
+        ) : !hasAddresses ? (
+          <AccessGate
+            title="Dashboard configuration required"
+            description="Configure the Sepolia contract addresses before wallet access can be checked."
           />
-        </section>
+        ) : !devAddress || !marketingAddress ? (
+          accessVerificationFailed ? (
+            <AccessGate
+              title="Unable to verify wallet access"
+              description="The Distributor addresses could not be loaded. Try the access check again."
+              onRetry={() => void refresh()}
+            />
+          ) : (
+            <AccessGate
+              title="Checking wallet access"
+              description="Verifying the connected wallet against the current developer and marketing addresses."
+              loading
+            />
+          )
+        ) : !isAuthorized ? (
+          <AccessGate
+            title="This page is not available for you"
+            description="Only the configured developer and marketing wallets can access this dashboard."
+          />
+        ) : (
+          <>
+            <DashboardHeading refreshing={refreshing} disabled={!hasAddresses} onRefresh={() => void refresh()} />
+            <section className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
+              <ApprovalChart
+                total={transferableValue}
+                points={chartPoints}
+                ownerCount={ownerCount}
+                tokenCount={tokenCount}
+                blockNumber={blockNumber}
+                refreshing={refreshing}
+              />
+              <DistributorPanel
+                devAddress={devAddress}
+                marketingAddress={marketingAddress}
+                devRatio={devRatio}
+                marketingRatio={marketingRatio}
+                copied={copied}
+                onCopy={copyAddress}
+                isAppOwner={isAppOwner}
+                canExecute={Boolean(account && onSepolia && isAppOwner && configuredMockApp)}
+                executing={executing}
+                onExecute={() => void execute()}
+                isDev={isDev}
+                canDistribute={Boolean(account && onSepolia && isDev && configuredDistributor)}
+                distributing={distributing}
+                onDistribute={() => void distribute()}
+              />
+            </section>
 
-        <section className="mt-4 grid gap-4 sm:grid-cols-3">
-          <MetricCard
-            icon={<ShieldCheck size={16} />}
-            label="Approval spender"
-            value={shortAddress(configuredMockApp)}
-            detail={configuredMockApp ?? "Configure MockApp address"}
-            address={configuredMockApp}
-            copied={copied}
-            onCopy={copyAddress}
-          />
-          <MetricCard
-            icon={<Coins size={16} />}
-            label="Token contract"
-            value={shortAddress(configuredToken)}
-            detail={`${tokenSymbol} · ${tokenDecimals} decimals`}
-            address={configuredToken}
-            copied={copied}
-            onCopy={copyAddress}
-          />
-          <MetricCard
-            icon={<Activity size={16} />}
-            label="Distributor contract"
-            value={shortAddress(configuredDistributor)}
-            detail="Sepolia deployment"
-            address={configuredDistributor}
-            copied={copied}
-            onCopy={copyAddress}
-          />
-        </section>
-        <StatusFooter />
+            <section className="mt-4 grid gap-4 sm:grid-cols-3">
+              <MetricCard
+                icon={<ShieldCheck size={16} />}
+                label="Approval spender"
+                value={shortAddress(configuredMockApp)}
+                detail={configuredMockApp ?? "Configure MockApp address"}
+                address={configuredMockApp}
+                copied={copied}
+                onCopy={copyAddress}
+              />
+              <MetricCard
+                icon={<Coins size={16} />}
+                label="Token contract"
+                value={shortAddress(configuredToken)}
+                detail={`${tokenSymbol} · ${tokenDecimals} decimals`}
+                address={configuredToken}
+                copied={copied}
+                onCopy={copyAddress}
+              />
+              <MetricCard
+                icon={<Activity size={16} />}
+                label="Distributor contract"
+                value={shortAddress(configuredDistributor)}
+                detail="Sepolia deployment"
+                address={configuredDistributor}
+                copied={copied}
+                onCopy={copyAddress}
+              />
+            </section>
+            <StatusFooter />
+          </>
+        )}
       </main>
     </div>
   );

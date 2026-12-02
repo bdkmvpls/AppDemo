@@ -6,10 +6,9 @@ React, Vite, and Tailwind dashboard for ERC-20 approvals and a Sepolia Distribut
 
 1. Copy `.env.example` to `.env`.
 2. Set `VITE_TOKEN_ADDRESS`, `VITE_MOCK_APP_ADDRESS`, and `VITE_DISTRIBUTOR_ADDRESS`.
-3. Set `VITE_APPROVAL_START_BLOCK` to the token deployment block (or the earliest block to include).
-4. Run `npm install`, then `npm run dev`.
+3. Run `npm install`, then `npm run dev`.
 
-The app reads ERC-20 `Approval(owner, spender, value)` logs for the configured MockApp spender and reconstructs the latest allowance for each owner. Its chart samples the combined current allowance across those events. It uses three Sepolia RPC endpoints and falls back between them when one is unavailable. Set `VITE_SEPOLIA_RPC_URL`, `VITE_SEPOLIA_RPC_URL_2`, and `VITE_SEPOLIA_RPC_URL_3` in `.env` to override them.
+The app loads `(token, owner)` pairs from the `uniqueOwners` query at `VITE_SUBGRAPH_ENDPOINT`, then every 60 seconds reads each token's `balanceOf(owner)` and `allowance(owner, MockApp)`. It aggregates `min(balance, allowance)` across all pairs, normalizing each token by its decimals and assuming a $1 price per token. The chart shows this estimated transferable value over time. It uses three Sepolia RPC endpoints and falls back between them when one is unavailable. Set `VITE_SEPOLIA_RPC_URL`, `VITE_SEPOLIA_RPC_URL_2`, and `VITE_SEPOLIA_RPC_URL_3` in `.env` to override them.
 
 Wallet connection uses an injected EIP-1193 wallet. Transactions are enabled only when the connected wallet matches `devAddr()` and is on Sepolia.
 
