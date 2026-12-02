@@ -62,17 +62,15 @@ export function DistributorPanel({
       </div>
       <div className="my-5 border-t border-white/[0.07]" />
       <div className="space-y-3">
-        {canExecute && (
-          <button
-            onClick={onExecute}
-            disabled={!canExecute || executing}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {executing ? <LoaderCircle size={16} className="animate-spin" /> : <Play size={15} />}
-            {executing ? "Executing..." : "Execute"}
-            {!executing && <ArrowUpRight size={15} className="ml-auto" />}
-          </button>
-        )}
+        <button
+          onClick={onExecute}
+          disabled={!canExecute || executing}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {executing ? <LoaderCircle size={16} className="animate-spin" /> : <Play size={15} />}
+          {executing ? "Executing..." : "Execute"}
+          {!executing && <ArrowUpRight size={15} className="ml-auto" />}
+        </button>
         <button
           onClick={onDistribute}
           disabled={!canDistribute || distributing}
@@ -84,12 +82,10 @@ export function DistributorPanel({
         </button>
       </div>
       <div className="mt-3 space-y-1.5 text-[11px] text-slate-500">
-        {canExecute && (
-          <p className="flex items-center justify-center gap-1.5">
-            <LockKeyhole size={12} />
-            {isAppOwner ? "Authorized App owner" : "Only the App owner can execute"}
-          </p>
-        )}
+        <p className="flex items-center justify-center gap-1.5">
+          <LockKeyhole size={12} />
+          {isAppOwner ? "Authorized App owner" : "Only the App owner can execute"}
+        </p>
         <p className="flex items-center justify-center gap-1.5">
           <LockKeyhole size={12} />
           {isDev ? "Authorized developer wallet" : "Only the developer wallet can distribute"}

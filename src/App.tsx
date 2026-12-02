@@ -26,7 +26,7 @@ import { StatusFooter } from "./components/StatusFooter";
 import { WalletHeader } from "./components/WalletHeader";
 import { fetchTransferableValueSnapshot } from "./services/transferableValue";
 import type { ChartPoint } from "./types";
-import { shortAddress } from "./utils/format";
+import { formatAmount, shortAddress } from "./utils/format";
 
 const rpcUrls = [
   import.meta.env.VITE_SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com",
@@ -89,6 +89,7 @@ function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [tokenSymbol, setTokenSymbol] = useState("TOKEN");
   const [tokenDecimals, setTokenDecimals] = useState(18);
+  const [distributableFunds, setDistributableFunds] = useState<bigint>();
   const [chartPoints, setChartPoints] = useState<ChartPoint[]>([]);
   const [transferableValue, setTransferableValue] = useState(0n);
   const [ownerCount, setOwnerCount] = useState(0);
@@ -141,6 +142,24 @@ function App() {
       ]);
     } catch (error) {
       toast.error("Failed to load transferable value", {
+        description: readableError(error),
+      });
+    }
+
+    try {
+      const balance = await publicClient.readContract({
+        address: configuredToken,
+        abi: tokenAbi,
+        functionName: "balanceOf",
+        args: [configuredMockApp],
+      });
+      if (typeof balance !== "bigint") {
+        throw new Error("Token contract returned an invalid MockApp balance.");
+      }
+      setDistributableFunds(balance);
+    } catch (error) {
+      setDistributableFunds(undefined);
+      toast.error("Failed to load Distributable Funds", {
         description: readableError(error),
       });
     }
@@ -412,7 +431,19 @@ function App() {
               />
             </section>
 
-            <section className="mt-4 grid gap-4 sm:grid-cols-3">
+            <section className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <MetricCard
+                icon={<Coins size={16} />}
+                label="Distributable Funds"
+                value={
+                  distributableFunds === undefined
+                    ? "Loading..."
+                    : `${formatAmount(distributableFunds, tokenDecimals, 6)} ${tokenSymbol}`
+                }
+                detail={`Current ${tokenSymbol} balance held by MockApp`}
+                copied={copied}
+                onCopy={copyAddress}
+              />
               <MetricCard
                 icon={<ShieldCheck size={16} />}
                 label="Mock App"
