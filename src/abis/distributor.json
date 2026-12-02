@@ -11,7 +11,9 @@
   },
   { "inputs": [], "name": "AppNotSet", "type": "error" },
   { "inputs": [], "name": "InvalidRatio", "type": "error" },
+  { "inputs": [], "name": "NoPendingRatio", "type": "error" },
   { "inputs": [], "name": "NotDev", "type": "error" },
+  { "inputs": [], "name": "NotDevOrMarketing", "type": "error" },
   { "inputs": [], "name": "NotMarketing", "type": "error" },
   {
     "inputs": [{ "internalType": "address", "name": "owner", "type": "address" }],
@@ -21,6 +23,12 @@
   {
     "inputs": [{ "internalType": "address", "name": "account", "type": "address" }],
     "name": "OwnableUnauthorizedAccount",
+    "type": "error"
+  },
+  { "inputs": [], "name": "ProposerCannotApprove", "type": "error" },
+  {
+    "inputs": [{ "internalType": "address", "name": "token", "type": "address" }],
+    "name": "SafeERC20FailedOperation",
     "type": "error"
   },
   { "inputs": [], "name": "ZeroAddress", "type": "error" },
@@ -44,17 +52,27 @@
   },
   {
     "anonymous": false,
-    "inputs": [{ "indexed": true, "internalType": "address", "name": "app", "type": "address" }],
-    "name": "MockAppSet",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
     "inputs": [
       { "indexed": true, "internalType": "address", "name": "previousOwner", "type": "address" },
       { "indexed": true, "internalType": "address", "name": "newOwner", "type": "address" }
     ],
     "name": "OwnershipTransferred",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      { "indexed": true, "internalType": "address", "name": "proposer", "type": "address" },
+      { "indexed": false, "internalType": "uint256", "name": "devBps", "type": "uint256" },
+      { "indexed": false, "internalType": "uint256", "name": "marketingBps", "type": "uint256" }
+    ],
+    "name": "RatioSuggested",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [{ "indexed": true, "internalType": "address", "name": "rejectedBy", "type": "address" }],
+    "name": "RatioSuggestionRejected",
     "type": "event"
   },
   {
@@ -73,6 +91,7 @@
     "stateMutability": "view",
     "type": "function"
   },
+  { "inputs": [], "name": "approveNewRatio", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
   {
     "inputs": [],
     "name": "devAddr",
@@ -106,6 +125,13 @@
   },
   {
     "inputs": [],
+    "name": "hasPendingRatio",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "marketingAddr",
     "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
     "stateMutability": "view",
@@ -120,18 +146,33 @@
   },
   {
     "inputs": [],
-    "name": "mockApp",
-    "outputs": [{ "internalType": "contract IMockApp", "name": "", "type": "address" }],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
     "name": "owner",
     "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
     "stateMutability": "view",
     "type": "function"
   },
+  {
+    "inputs": [],
+    "name": "pendingDevBps",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "pendingMarketingBps",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "proposer",
+    "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  { "inputs": [], "name": "rejectNewRatio", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
   { "inputs": [], "name": "renounceOwnership", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
   {
     "inputs": [{ "internalType": "address", "name": "newAddr", "type": "address" }],
@@ -148,18 +189,11 @@
     "type": "function"
   },
   {
-    "inputs": [{ "internalType": "address", "name": "app", "type": "address" }],
-    "name": "setMockApp",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
     "inputs": [
       { "internalType": "uint256", "name": "_devBps", "type": "uint256" },
       { "internalType": "uint256", "name": "_marketingBps", "type": "uint256" }
     ],
-    "name": "setRatio",
+    "name": "suggestNewRatio",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -168,16 +202,6 @@
     "inputs": [{ "internalType": "address", "name": "newOwner", "type": "address" }],
     "name": "transferOwnership",
     "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      { "internalType": "address", "name": "target", "type": "address" },
-      { "internalType": "bytes", "name": "data", "type": "bytes" }
-    ],
-    "name": "withdraw",
-    "outputs": [{ "internalType": "bytes", "name": "", "type": "bytes" }],
     "stateMutability": "nonpayable",
     "type": "function"
   }

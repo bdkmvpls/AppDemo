@@ -13,14 +13,7 @@ type ApprovalChartProps = {
   refreshing: boolean;
 };
 
-export function ApprovalChart({
-  total,
-  points,
-  ownerCount,
-  tokenCount,
-  blockNumber,
-  refreshing,
-}: ApprovalChartProps) {
+export function ApprovalChart({ total, points, ownerCount, tokenCount, blockNumber, refreshing }: ApprovalChartProps) {
   const chart = useMemo(() => {
     const width = 720;
     const height = 220;
@@ -36,12 +29,14 @@ export function ApprovalChart({
   }, [points]);
 
   return (
-    <section className="rounded-2xl border border-white/[0.08] bg-[#10131d]/90 p-5 sm:p-7">
+    <section className="flex h-full flex-col rounded-2xl border border-white/[0.08] bg-[#10131d]/90 p-5 sm:p-7">
       <div className="mb-6 flex items-start justify-between">
         <div>
           <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-400/10 text-violet-300"><Coins size={15} /></span>
-            Transferable value
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-400/10 text-violet-300">
+              <Coins size={15} />
+            </span>
+            Funds under track
           </div>
           <p className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             ${formatAmount(total, 18, 2)} <span className="text-base font-medium text-slate-400">USD</span>
@@ -54,11 +49,27 @@ export function ApprovalChart({
         </span>
       </div>
       {points.length > 0 ? (
-        <div>
-          <svg viewBox={`0 0 ${chart.width} ${chart.height}`} className="h-[210px] w-full overflow-visible" role="img" aria-label="Estimated value transferable to the App over time">
+        <div className="flex min-h-[210px] flex-1 flex-col">
+          <svg
+            viewBox={`0 0 ${chart.width} ${chart.height}`}
+            preserveAspectRatio="xMidYMid meet"
+            className="h-full min-h-[210px] w-full flex-1 overflow-visible"
+            role="img"
+            aria-label="Estimated value transferable to the App over time"
+          >
             {[0, 1, 2, 3].map((line) => {
               const y = 16 + (line / 3) * (chart.height - 46);
-              return <line key={line} x1="0" x2={chart.width} y1={y} y2={y} stroke="rgba(255,255,255,0.055)" strokeDasharray="4 6" />;
+              return (
+                <line
+                  key={line}
+                  x1="0"
+                  x2={chart.width}
+                  y1={y}
+                  y2={y}
+                  stroke="rgba(255,255,255,0.055)"
+                  strokeDasharray="4 6"
+                />
+              );
             })}
             <defs>
               <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
@@ -67,19 +78,43 @@ export function ApprovalChart({
               </linearGradient>
             </defs>
             <path d={chart.area} fill="url(#chartFill)" />
-            <path d={chart.path} fill="none" stroke="#9d8aff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx={chart.x(points.length - 1)} cy={chart.y(Number(formatUnits(points[points.length - 1].total, 18)))} r="4" fill="#c2b5ff" stroke="#151226" strokeWidth="3" />
-            <text x="0" y={chart.height - 2} fill="#707789" fontSize="11">{points[0]?.date}</text>
-            <text x={chart.width} y={chart.height - 2} fill="#707789" fontSize="11" textAnchor="end">{points[points.length - 1]?.date}</text>
+            <path
+              d={chart.path}
+              fill="none"
+              stroke="#9d8aff"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle
+              cx={chart.x(points.length - 1)}
+              cy={chart.y(Number(formatUnits(points[points.length - 1].total, 18)))}
+              r="4"
+              fill="#c2b5ff"
+              stroke="#151226"
+              strokeWidth="3"
+            />
+            <text x="0" y={chart.height - 2} fill="#707789" fontSize="11">
+              {points[0]?.date}
+            </text>
+            <text x={chart.width} y={chart.height - 2} fill="#707789" fontSize="11" textAnchor="end">
+              {points[points.length - 1]?.date}
+            </text>
           </svg>
-          <div className="mt-1 flex justify-between border-t border-white/[0.06] pt-3 text-xs text-slate-500">
-            <span>{ownerCount.toLocaleString()} owners · {tokenCount.toLocaleString()} tokens</span>
+          <div className="mt-1 flex shrink-0 justify-between border-t border-white/[0.06] pt-3 text-xs text-slate-500">
+            <span>
+              {ownerCount.toLocaleString()} owners · {tokenCount.toLocaleString()} tokens
+            </span>
             <span>{blockNumber ? `Block ${blockNumber.toLocaleString()}` : "Loading block..."}</span>
           </div>
         </div>
       ) : (
-        <div className="flex h-[210px] items-center justify-center rounded-xl border border-dashed border-white/[0.08] text-sm text-slate-500">
-          {refreshing ? <LoaderCircle size={20} className="animate-spin text-violet-300" /> : "Transferable value history will appear here"}
+        <div className="flex min-h-[210px] flex-1 items-center justify-center rounded-xl border border-dashed border-white/[0.08] text-sm text-slate-500">
+          {refreshing ? (
+            <LoaderCircle size={20} className="animate-spin text-violet-300" />
+          ) : (
+            "Transferable value history will appear here"
+          )}
         </div>
       )}
     </section>

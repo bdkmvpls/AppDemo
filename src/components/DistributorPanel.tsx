@@ -1,5 +1,6 @@
-import { ArrowDownToLine, ArrowUpRight, LockKeyhole, LoaderCircle, Play, Zap } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, Coins, LockKeyhole, LoaderCircle, Play, Zap } from "lucide-react";
 import type { Address } from "viem";
+import { formatAmount } from "../utils/format";
 import { AddressRow } from "./AddressRow";
 
 type DistributorPanelProps = {
@@ -7,6 +8,9 @@ type DistributorPanelProps = {
   marketingAddress?: Address;
   devRatio?: bigint;
   marketingRatio?: bigint;
+  distributableFunds?: bigint;
+  tokenSymbol: string;
+  tokenDecimals: number;
   copied: string;
   onCopy: (address: string) => void;
   isAppOwner: boolean;
@@ -24,6 +28,9 @@ export function DistributorPanel({
   marketingAddress,
   devRatio,
   marketingRatio,
+  distributableFunds,
+  tokenSymbol,
+  tokenDecimals,
   copied,
   onCopy,
   isAppOwner,
@@ -59,6 +66,19 @@ export function DistributorPanel({
           copied={copied}
           onCopy={onCopy}
         />
+      </div>
+      <div className="my-5 border-t border-white/[0.07]" />
+      <div className="rounded-xl border border-violet-400/15 bg-violet-400/[0.04] p-4">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
+          <Coins size={14} className="text-violet-300" />
+          Distributable Funds
+        </div>
+        <p className="mt-2 text-2xl font-semibold tracking-tight text-white">
+          {distributableFunds === undefined
+            ? "Loading..."
+            : `${formatAmount(distributableFunds, tokenDecimals, 6)} ${tokenSymbol}`}
+        </p>
+        <p className="mt-1 text-[11px] text-slate-500">Current {tokenSymbol} balance held by MockApp</p>
       </div>
       <div className="my-5 border-t border-white/[0.07]" />
       <div className="space-y-3">

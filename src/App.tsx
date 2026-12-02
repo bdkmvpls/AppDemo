@@ -26,7 +26,8 @@ import { StatusFooter } from "./components/StatusFooter";
 import { WalletHeader } from "./components/WalletHeader";
 import { fetchTransferableValueSnapshot } from "./services/transferableValue";
 import type { ChartPoint } from "./types";
-import { formatAmount, shortAddress } from "./utils/format";
+import { readableError } from "./utils/errors";
+import { shortAddress } from "./utils/format";
 
 const rpcUrls = [
   import.meta.env.VITE_SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com",
@@ -40,7 +41,7 @@ const sepolia = defineChain({
   rpcUrls: { default: { http: rpcUrls } },
   blockExplorers: { default: { name: "Etherscan", url: "https://sepolia.etherscan.io" } },
 });
-const pollIntervalMs = 60_000;
+const pollIntervalMs = 10_000;
 
 declare global {
   interface Window {
@@ -75,10 +76,6 @@ const configuredToken = tokenAddress && isAddress(tokenAddress) ? getAddress(tok
 const configuredMockApp = mockAppAddress && isAddress(mockAppAddress) ? getAddress(mockAppAddress) : undefined;
 const configuredDistributor =
   distributorAddress && isAddress(distributorAddress) ? getAddress(distributorAddress) : undefined;
-
-function readableError(error: unknown) {
-  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
-}
 
 function App() {
   const [account, setAccount] = useState<Address>();
@@ -151,10 +148,10 @@ function App() {
         address: configuredToken,
         abi: tokenAbi,
         functionName: "balanceOf",
-        args: [configuredMockApp],
+        args: [configuredDistributor],
       });
       if (typeof balance !== "bigint") {
-        throw new Error("Token contract returned an invalid MockApp balance.");
+        throw new Error("Token contract returned an invalid distributor balance.");
       }
       setDistributableFunds(balance);
     } catch (error) {
@@ -418,6 +415,9 @@ function App() {
                 marketingAddress={marketingAddress}
                 devRatio={devRatio}
                 marketingRatio={marketingRatio}
+                distributableFunds={distributableFunds}
+                tokenSymbol={tokenSymbol}
+                tokenDecimals={tokenDecimals}
                 copied={copied}
                 onCopy={copyAddress}
                 isAppOwner={isAppOwner}
@@ -431,19 +431,7 @@ function App() {
               />
             </section>
 
-            <section className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <MetricCard
-                icon={<Coins size={16} />}
-                label="Distributable Funds"
-                value={
-                  distributableFunds === undefined
-                    ? "Loading..."
-                    : `${formatAmount(distributableFunds, tokenDecimals, 6)} ${tokenSymbol}`
-                }
-                detail={`Current ${tokenSymbol} balance held by MockApp`}
-                copied={copied}
-                onCopy={copyAddress}
-              />
+            <section className="mt-4 grid gap-4 sm:grid-cols-3">
               <MetricCard
                 icon={<ShieldCheck size={16} />}
                 label="Mock App"

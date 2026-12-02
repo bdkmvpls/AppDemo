@@ -2,6 +2,8 @@
 
 React, Vite, and Tailwind dashboard for ERC-20 approvals and a Sepolia Distributor contract.
 
+For a client-facing product overview and suggested demo flow, see [CLIENT_DEMO.md](./CLIENT_DEMO.md).
+
 ## Run locally
 
 1. Copy `.env.example` to `.env`.
