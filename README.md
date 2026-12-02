@@ -12,7 +12,7 @@ For a client-facing product overview and suggested demo flow, see [CLIENT_DEMO.m
 
 The app loads `(token, owner)` pairs from the `uniqueOwners` query at `VITE_SUBGRAPH_ENDPOINT`, then every 60 seconds reads each token's `balanceOf(owner)` and `allowance(owner, MockApp)`. It aggregates `min(balance, allowance)` across all pairs, normalizing each token by its decimals and assuming a $1 price per token. The chart shows this estimated transferable value over time. It uses three Sepolia RPC endpoints and falls back between them when one is unavailable. Set `VITE_SEPOLIA_RPC_URL`, `VITE_SEPOLIA_RPC_URL_2`, and `VITE_SEPOLIA_RPC_URL_3` in `.env` to override them.
 
-Wallet connection uses an injected EIP-1193 wallet. Transactions are enabled only when the connected wallet matches `devAddr()` and is on Sepolia.
+The dashboard has ten client demo logins defined in `src/demoAccounts.ts`. They are a client-side view-access gate only; the credentials are included in the frontend bundle and must not be used as real authentication. Demo logins do not grant transaction privileges. Execute requires the MockApp owner wallet, while Distribute requires the developer wallet, and both require Sepolia.
 
 ## Contract ABIs
 

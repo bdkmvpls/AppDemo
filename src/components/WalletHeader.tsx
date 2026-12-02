@@ -8,9 +8,19 @@ type WalletHeaderProps = {
   connecting: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
+  demoUser?: string;
+  onLogout: () => void;
 };
 
-export function WalletHeader({ account, onSepolia, connecting, onConnect, onDisconnect }: WalletHeaderProps) {
+export function WalletHeader({
+  account,
+  onSepolia,
+  connecting,
+  onConnect,
+  onDisconnect,
+  demoUser,
+  onLogout,
+}: WalletHeaderProps) {
   return (
     <header className="border-b border-white/[0.07]">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-5 sm:px-8">
@@ -55,6 +65,18 @@ export function WalletHeader({ account, onSepolia, connecting, onConnect, onDisc
               {connecting ? <LoaderCircle size={16} className="animate-spin" /> : <Wallet size={16} />}
               Connect wallet
             </button>
+          )}
+          {demoUser && (
+            <>
+              <span className="hidden text-xs text-slate-400 lg:inline">{demoUser}</span>
+              <button
+                onClick={onLogout}
+                className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:border-rose-400/30 hover:bg-rose-400/[0.06] hover:text-rose-200"
+              >
+                <LogOut size={15} />
+                Log out
+              </button>
+            </>
           )}
         </div>
       </div>

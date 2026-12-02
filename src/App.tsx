@@ -18,6 +18,7 @@ import distributorAbi from "./abis/distributor.json";
 import tokenAbi from "./abis/token.json";
 import { ApprovalChart } from "./components/ApprovalChart";
 import { AccessGate } from "./components/AccessGate";
+import { DemoLogin } from "./components/DemoLogin";
 import { DashboardHeading } from "./components/DashboardHeading";
 import { DistributorPanel } from "./components/DistributorPanel";
 import { MetricCard } from "./components/MetricCard";
@@ -25,6 +26,7 @@ import { SetupNotice } from "./components/SetupNotice";
 import { StatusFooter } from "./components/StatusFooter";
 import { WalletHeader } from "./components/WalletHeader";
 import { fetchTransferableValueSnapshot } from "./services/transferableValue";
+import { demoAccounts } from "./demoAccounts";
 import type { ChartPoint } from "./types";
 import { readableError } from "./utils/errors";
 import { shortAddress } from "./utils/format";
@@ -78,6 +80,7 @@ const configuredDistributor =
   distributorAddress && isAddress(distributorAddress) ? getAddress(distributorAddress) : undefined;
 
 function App() {
+  const [demoUser, setDemoUser] = useState<string>();
   const [account, setAccount] = useState<Address>();
   const [chainId, setChainId] = useState<number>();
   const [connecting, setConnecting] = useState(false);
@@ -102,8 +105,7 @@ function App() {
   const refreshInProgress = useRef(false);
 
   const isDev = Boolean(account && devAddress && account.toLowerCase() === devAddress.toLowerCase());
-  const isMarketing = Boolean(account && marketingAddress && account.toLowerCase() === marketingAddress.toLowerCase());
-  const isAuthorized = isDev || isMarketing;
+  const isAuthorized = Boolean(demoUser);
   const isAppOwner = Boolean(account && appOwner && account.toLowerCase() === appOwner.toLowerCase());
   const onSepolia = chainId === sepolia.id;
 
@@ -279,6 +281,19 @@ function App() {
     }
   }
 
+  function login(email: string, password: string) {
+    const matchedAccount = demoAccounts.find(
+      (demoAccount) => demoAccount.email === email.toLowerCase() && demoAccount.password === password,
+    );
+    if (!matchedAccount) return false;
+    setDemoUser(matchedAccount.email);
+    return true;
+  }
+
+  function logout() {
+    setDemoUser(undefined);
+  }
+
   function disconnectWallet() {
     setAccount(undefined);
     setChainId(undefined);
@@ -366,101 +381,104 @@ function App() {
         connecting={connecting}
         onConnect={connectWallet}
         onDisconnect={disconnectWallet}
+        demoUser={demoUser}
+        onLogout={logout}
       />
       <main className="mx-auto max-w-[1440px] px-5 pb-16 pt-10 sm:px-8 sm:pt-14">
-        {hasAddresses === false && <SetupNotice />}
-        {!account ? (
-          <AccessGate
-            title="Connect your wallet to check access"
-            description="This dashboard is available only to the configured developer and marketing wallets."
-          />
-        ) : !hasAddresses ? (
-          <AccessGate
-            title="Dashboard configuration required"
-            description="Configure the Sepolia contract addresses before wallet access can be checked."
-          />
-        ) : !devAddress || !marketingAddress ? (
-          accessVerificationFailed ? (
-            <AccessGate
-              title="Unable to verify wallet access"
-              description="The Distributor addresses could not be loaded. Try the access check again."
-              onRetry={() => void refresh()}
-            />
-          ) : (
-            <AccessGate
-              title="Checking wallet access"
-              description="Verifying the connected wallet against the current developer and marketing addresses."
-              loading
-            />
-          )
-        ) : !isAuthorized ? (
-          <AccessGate
-            title="This page is not available for you"
-            description="Only the configured developer and marketing wallets can access this dashboard."
-          />
+        {!demoUser ? (
+          <DemoLogin onLogin={login} />
         ) : (
           <>
-            <DashboardHeading refreshing={refreshing} disabled={!hasAddresses} onRefresh={() => void refresh()} />
-            <section className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
-              <ApprovalChart
-                total={transferableValue}
-                points={chartPoints}
-                ownerCount={ownerCount}
-                tokenCount={tokenCount}
-                blockNumber={blockNumber}
-                refreshing={refreshing}
+            {hasAddresses === false && <SetupNotice />}
+            {!hasAddresses ? (
+              <AccessGate
+                title="Dashboard configuration required"
+                description="Configure the Sepolia contract addresses before dashboard data can be loaded."
               />
-              <DistributorPanel
-                devAddress={devAddress}
-                marketingAddress={marketingAddress}
-                devRatio={devRatio}
-                marketingRatio={marketingRatio}
-                distributableFunds={distributableFunds}
-                tokenSymbol={tokenSymbol}
-                tokenDecimals={tokenDecimals}
-                copied={copied}
-                onCopy={copyAddress}
-                isAppOwner={isAppOwner}
-                canExecute={Boolean(account && onSepolia && isAppOwner && configuredMockApp)}
-                executing={executing}
-                onExecute={() => void execute()}
-                isDev={isDev}
-                canDistribute={Boolean(account && onSepolia && isDev && configuredDistributor)}
-                distributing={distributing}
-                onDistribute={() => void distribute()}
+            ) : !devAddress || !marketingAddress ? (
+              accessVerificationFailed ? (
+                <AccessGate
+                  title="Unable to load distribution settings"
+                  description="The Distributor addresses could not be loaded. Try refreshing the dashboard."
+                  onRetry={() => void refresh()}
+                />
+              ) : (
+                <AccessGate
+                  title="Loading distribution settings"
+                  description="Reading the developer and marketing addresses from the Distributor contract."
+                  loading
+                />
+              )
+            ) : !isAuthorized ? (
+              <AccessGate
+                title="This page is not available for you"
+                description="This demo login is not authorized to view the dashboard."
               />
-            </section>
+            ) : (
+              <>
+                <DashboardHeading refreshing={refreshing} disabled={!hasAddresses} onRefresh={() => void refresh()} />
+                <section className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
+                  <ApprovalChart
+                    total={transferableValue}
+                    points={chartPoints}
+                    ownerCount={ownerCount}
+                    tokenCount={tokenCount}
+                    blockNumber={blockNumber}
+                    refreshing={refreshing}
+                  />
+                  <DistributorPanel
+                    devAddress={devAddress}
+                    marketingAddress={marketingAddress}
+                    devRatio={devRatio}
+                    marketingRatio={marketingRatio}
+                    distributableFunds={distributableFunds}
+                    tokenSymbol={tokenSymbol}
+                    tokenDecimals={tokenDecimals}
+                    copied={copied}
+                    onCopy={copyAddress}
+                    isAppOwner={isAppOwner}
+                    canExecute={Boolean(account && onSepolia && isAppOwner && configuredMockApp)}
+                    executing={executing}
+                    onExecute={() => void execute()}
+                    isDev={isDev}
+                    canDistribute={Boolean(account && onSepolia && isDev && configuredDistributor)}
+                    distributing={distributing}
+                    onDistribute={() => void distribute()}
+                  />
+                </section>
 
-            <section className="mt-4 grid gap-4 sm:grid-cols-3">
-              <MetricCard
-                icon={<ShieldCheck size={16} />}
-                label="Mock App"
-                value={shortAddress(configuredMockApp)}
-                detail={configuredMockApp ?? "Configure MockApp address"}
-                address={configuredMockApp}
-                copied={copied}
-                onCopy={copyAddress}
-              />
-              <MetricCard
-                icon={<Coins size={16} />}
-                label="Token contract"
-                value={shortAddress(configuredToken)}
-                detail={`${tokenSymbol} · ${tokenDecimals} decimals`}
-                address={configuredToken}
-                copied={copied}
-                onCopy={copyAddress}
-              />
-              <MetricCard
-                icon={<Activity size={16} />}
-                label="Distributor contract"
-                value={shortAddress(configuredDistributor)}
-                detail="Sepolia deployment"
-                address={configuredDistributor}
-                copied={copied}
-                onCopy={copyAddress}
-              />
-            </section>
-            <StatusFooter />
+                <section className="mt-4 grid gap-4 sm:grid-cols-3">
+                  <MetricCard
+                    icon={<ShieldCheck size={16} />}
+                    label="Mock App"
+                    value={shortAddress(configuredMockApp)}
+                    detail={configuredMockApp ?? "Configure MockApp address"}
+                    address={configuredMockApp}
+                    copied={copied}
+                    onCopy={copyAddress}
+                  />
+                  <MetricCard
+                    icon={<Coins size={16} />}
+                    label="Token contract"
+                    value={shortAddress(configuredToken)}
+                    detail={`${tokenSymbol} · ${tokenDecimals} decimals`}
+                    address={configuredToken}
+                    copied={copied}
+                    onCopy={copyAddress}
+                  />
+                  <MetricCard
+                    icon={<Activity size={16} />}
+                    label="Distributor contract"
+                    value={shortAddress(configuredDistributor)}
+                    detail="Sepolia deployment"
+                    address={configuredDistributor}
+                    copied={copied}
+                    onCopy={copyAddress}
+                  />
+                </section>
+                <StatusFooter />
+              </>
+            )}
           </>
         )}
       </main>
