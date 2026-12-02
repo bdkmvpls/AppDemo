@@ -84,10 +84,12 @@ export function DistributorPanel({
         </button>
       </div>
       <div className="mt-3 space-y-1.5 text-[11px] text-slate-500">
-        <p className="flex items-center justify-center gap-1.5">
-          <LockKeyhole size={12} />
-          {isAppOwner ? "Authorized App owner" : "Only the App owner can execute"}
-        </p>
+        {canExecute && (
+          <p className="flex items-center justify-center gap-1.5">
+            <LockKeyhole size={12} />
+            {isAppOwner ? "Authorized App owner" : "Only the App owner can execute"}
+          </p>
+        )}
         <p className="flex items-center justify-center gap-1.5">
           <LockKeyhole size={12} />
           {isDev ? "Authorized developer wallet" : "Only the developer wallet can distribute"}

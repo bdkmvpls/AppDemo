@@ -104,9 +104,7 @@ function App() {
   const refreshInProgress = useRef(false);
 
   const isDev = Boolean(account && devAddress && account.toLowerCase() === devAddress.toLowerCase());
-  const isMarketing = Boolean(
-    account && marketingAddress && account.toLowerCase() === marketingAddress.toLowerCase(),
-  );
+  const isMarketing = Boolean(account && marketingAddress && account.toLowerCase() === marketingAddress.toLowerCase());
   const isAuthorized = isDev || isMarketing;
   const isAppOwner = Boolean(account && appOwner && account.toLowerCase() === appOwner.toLowerCase());
   const onSepolia = chainId === sepolia.id;
@@ -417,7 +415,7 @@ function App() {
             <section className="mt-4 grid gap-4 sm:grid-cols-3">
               <MetricCard
                 icon={<ShieldCheck size={16} />}
-                label="Approval spender"
+                label="Mock App"
                 value={shortAddress(configuredMockApp)}
                 detail={configuredMockApp ?? "Configure MockApp address"}
                 address={configuredMockApp}

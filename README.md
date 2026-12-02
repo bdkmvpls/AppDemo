@@ -1,4 +1,4 @@
-# Orbit Sepolia dashboard
+# Tracker Sepolia dashboard
 
 React, Vite, and Tailwind dashboard for ERC-20 approvals and a Sepolia Distributor contract.
 
