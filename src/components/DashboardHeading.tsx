@@ -14,7 +14,7 @@ export function DashboardHeading({ refreshing, disabled, onRefresh }: DashboardH
           <span className="h-px w-5 bg-violet-400" /> Protocol overview
         </p>
         <h1 className="text-3xl font-semibold tracking-[-0.04em] text-white sm:text-[42px]">Distribution dashboard</h1>
-        <p className="mt-2 text-sm text-slate-400">Monitor token approvals and manage protocol distributions.</p>
+        <p className="mt-2 text-sm text-slate-400">Monitor token approvals and manage fund distributions.</p>
       </div>
       <button
         onClick={onRefresh}
